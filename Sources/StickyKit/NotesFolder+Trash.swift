@@ -6,6 +6,13 @@ extension NotesFolder {
     /// The file keeps its name, or gets a `-2`, `-3`... suffix when the trash already has that name. Nothing is
     /// ever overwritten, and `updated` is not touched. `trashed_at` is `now` written with the offset of `timeZone`.
     public func trash(_ path: String, now: Date = Date(), timeZone: TimeZone = .current) throws -> String {
+        try trash(path, now: now, timeZone: timeZone, afterMove: nil)
+    }
+
+    /// `trash` with a test seam: `afterMove` runs once the file is in the trash, before its fields are patched.
+    func trash(
+        _ path: String, now: Date, timeZone: TimeZone, afterMove: ((URL) throws -> Void)?
+    ) throws -> String {
         let components = try Self.components(path)
         guard !isInTrash(components), components != trashComponents else {
             throw NotesFolderError.alreadyTrashed(path)
@@ -17,7 +24,7 @@ extension NotesFolder {
         let trash = url(trashComponents)
         try Self.createFolder(trash, for: trash)
         let destination = try Self.moveWithoutOverwriting(source, into: trash, name: components[components.count - 1])
-        try Self.patch(destination, undoingMoveTo: source) { document in
+        try Self.patch(destination, undoingMoveTo: source, afterMove: afterMove) { document in
             document.set("trashed_from", to: .string(components.joined(separator: "/")))
             document.set("trashed_at", to: .string(Self.timestamp(now, in: timeZone)))
         }
@@ -61,15 +68,24 @@ extension NotesFolder {
     }
 
     /// Rewrites the moved file with a line patch. If that fails, puts the file back where it was and rethrows.
+    ///
+    /// The file is put back with an exclusive rename. When that fails too (the old path is taken again, say),
+    /// the file stays at `url` and the error is `NotesFolderError.undoFailed`, which says so.
     private static func patch(
-        _ url: URL, undoingMoveTo origin: URL, _ change: (inout NoteDocument) -> Void
+        _ url: URL, undoingMoveTo origin: URL, afterMove: ((URL) throws -> Void)? = nil,
+        _ change: (inout NoteDocument) -> Void
     ) throws {
         do {
+            try afterMove?(url)
             var document = try NoteDocument(contentsOf: url)
             change(&document)
             try document.write(to: url)
         } catch {
-            _ = renamex_np(url.path, origin.path, UInt32(RENAME_EXCL))
+            let code = AtomicFile.renameExclusive(url, to: origin)
+            guard code == 0 else {
+                throw NotesFolderError.undoFailed(
+                    strandedAt: url, origin: origin, cause: error, underlying: AtomicFile.error(code))
+            }
             throw error
         }
     }
