@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sticky.md/spec/0.2/schema/mcp-tools.schema.json",
+  "title": "sticky.md MCP tools (spec 0.2)",
+  "description": "Input and output schemas for the 11 MCP tools. For a tool named T: its arguments match #/$defs/T_input, a successful result matches #/$defs/T_result, and anything the tool returns matches #/$defs/T_output (the result or an error). The root schema describes a map from tool name to one {input, output} pair, which is handy for examples and tests. #/$defs/webhook_payload is the body an app POSTs to a webhook agent.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "list_notes": { "$ref": "#/$defs/call_list_notes" },
+    "read_note": { "$ref": "#/$defs/call_read_note" },
+    "create_note": { "$ref": "#/$defs/call_create_note" },
+    "update_note": { "$ref": "#/$defs/call_update_note" },
+    "move_note": { "$ref": "#/$defs/call_move_note" },
+    "delete_note": { "$ref": "#/$defs/call_delete_note" },
+    "restore_note": { "$ref": "#/$defs/call_restore_note" },
+    "search_notes": { "$ref": "#/$defs/call_search_notes" },
+    "set_reminder": { "$ref": "#/$defs/call_set_reminder" },
+    "run_note_action": { "$ref": "#/$defs/call_run_note_action" },
+    "complete_action": { "$ref": "#/$defs/call_complete_action" }
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "ISO 8601 date and time with T and an offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "note_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "action_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "relative_path": {
+      "description": "A path relative to the notes folder, with forward slashes. Never absolute, never with a .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+    },
+    "hash": {
+      "description": "Content hash of the whole note file: sha256 of its bytes, lowercase hex.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "color": {
+      "type": "string",
+      "anyOf": [
+        { "enum": ["yellow", "pink", "blue", "green", "purple", "gray"] },
+        { "pattern": "^#[0-9A-Fa-f]{6}$" }
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["open", "done", "archived"]
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "exclusiveMinimum": 0 },
+        "h": { "type": "number", "exclusiveMinimum": 0 },
+        "display": { "type": "string" }
+      }
+    },
+    "note_summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "path": { "$ref": "#/$defs/relative_path" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "pinned": { "type": "boolean" },
+        "status": { "$ref": "#/$defs/status" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "agent": { "$ref": "#/$defs/name" },
+        "updated": { "$ref": "#/$defs/timestamp" },
+        "trashed": { "type": "boolean" }
+      }
+    },
+    "action": {
+      "description": "The state of one action, mirroring its result marker in the note.",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "status", "at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/action_id" },
+        "status": { "type": "string", "enum": ["pending", "done", "failed"] },
+        "agent": { "$ref": "#/$defs/name" },
+        "provider": { "$ref": "#/$defs/name" },
+        "model": { "type": "string", "minLength": 1 },
+        "at": { "$ref": "#/$defs/timestamp" },
+        "result": {
+          "description": "The Markdown inside the result block. Present when status is done.",
+          "type": "string"
+        },
+        "error": {
+          "description": "Short reason. Present only when status is failed.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        { "required": ["agent"], "not": { "required": ["provider"] } },
+        { "required": ["provider"], "not": { "required": ["agent"] } }
+      ],
+      "if": { "required": ["error"] },
+      "then": { "properties": { "status": { "const": "failed" } } }
+    },
+    "error_result": {
+      "description": "What any tool returns when it fails. MCP servers also set isError on the tool result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_argument",
+                "not_found",
+                "duplicate_id",
+                "permission_denied",
+                "ai_actions_disabled",
+                "conflict",
+                "read_only_note",
+                "not_trashed",
+                "action_not_pending",
+                "provider_error",
+                "internal"
+              ]
+            },
+            "message": { "type": "string" },
+            "conflict_path": {
+              "description": "Where the caller's version was saved. Present only with code conflict.",
+              "$ref": "#/$defs/relative_path"
+            }
+          },
+          "if": { "required": ["code"], "properties": { "code": { "const": "conflict" } } },
+          "then": { "required": ["conflict_path"] },
+          "else": { "not": { "required": ["conflict_path"] } }
+        }
+      }
+    },
+
+    "list_notes_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "folder": { "$ref": "#/$defs/relative_path" },
+        "tag": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "trashed": {
+          "description": "false (default): only live notes. true: only notes in the trash.",
+          "type": "boolean"
+        },
+        "agent": {
+          "description": "Only notes whose front matter agent is this name.",
+          "$ref": "#/$defs/name"
+        },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "cursor": { "type": "string", "minLength": 1 }
+      }
+    },
+    "list_notes_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["notes"],
+      "properties": {
+        "notes": { "type": "array", "items": { "$ref": "#/$defs/note_summary" } },
+        "next_cursor": { "type": "string", "minLength": 1 }
+      }
+    },
+    "list_notes_output": {
+      "oneOf": [{ "$ref": "#/$defs/list_notes_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_list_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/list_notes_input" },
+        "output": { "$ref": "#/$defs/list_notes_output" }
+      }
+    },
+
+    "read_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" }
+      }
+    },
+    "read_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "path", "hash", "front_matter", "body"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "path": { "$ref": "#/$defs/relative_path" },
+        "hash": { "$ref": "#/$defs/hash" },
+        "front_matter": {
+          "description": "The parsed front matter, unknown fields included. See note-front-matter.schema.json.",
+          "type": "object"
+        },
+        "body": { "type": "string" },
+        "updated": { "$ref": "#/$defs/timestamp" },
+        "trashed": { "type": "boolean" }
+      }
+    },
+    "read_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/read_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_read_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/read_note_input" },
+        "output": { "$ref": "#/$defs/read_note_output" }
+      }
+    },
+
+    "create_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body"],
+      "properties": {
+        "body": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "minLength": 1 },
+        "color": { "$ref": "#/$defs/color" },
+        "tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "pinned": { "type": "boolean" },
+        "position": { "$ref": "#/$defs/position" },
+        "remind_at": { "$ref": "#/$defs/timestamp" },
+        "agent": { "$ref": "#/$defs/name" },
+        "folder": { "$ref": "#/$defs/relative_path" }
+      }
+    },
+    "create_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "path", "hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "path": { "$ref": "#/$defs/relative_path" },
+        "hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "create_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/create_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_create_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/create_note_input" },
+        "output": { "$ref": "#/$defs/create_note_output" }
+      }
+    },
+
+    "update_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "body": {
+          "description": "Replaces the whole body.",
+          "type": "string"
+        },
+        "append": {
+          "description": "Text added at the end of the body.",
+          "type": "string"
+        },
+        "front_matter": {
+          "description": "Fields to set. A null value removes the field. Only these lines are patched.",
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "id": false,
+            "trashed_from": false,
+            "trashed_at": false
+          }
+        },
+        "if_hash": {
+          "description": "The hash the caller last read. If the file's hash differs, the call fails with conflict.",
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "anyOf": [
+        { "required": ["body"] },
+        { "required": ["append"] },
+        { "required": ["front_matter"] }
+      ],
+      "not": { "required": ["body", "append"] }
+    },
+    "update_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "updated", "hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "updated": { "$ref": "#/$defs/timestamp" },
+        "hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "update_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/update_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_update_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/update_note_input" },
+        "output": { "$ref": "#/$defs/update_note_output" }
+      }
+    },
+
+    "move_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "folder": {
+          "description": "Target subfolder, relative to the notes folder. \".\" is the root.",
+          "$ref": "#/$defs/relative_path"
+        },
+        "position": {
+          "description": "A window geometry hint for the app on this device. Never written to the note file.",
+          "$ref": "#/$defs/position"
+        }
+      },
+      "anyOf": [{ "required": ["folder"] }, { "required": ["position"] }]
+    },
+    "move_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "path": { "$ref": "#/$defs/relative_path" },
+        "position": { "$ref": "#/$defs/position" }
+      }
+    },
+    "move_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/move_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_move_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/move_note_input" },
+        "output": { "$ref": "#/$defs/move_note_output" }
+      }
+    },
+
+    "delete_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" }
+      }
+    },
+    "delete_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "trash_path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "trash_path": { "$ref": "#/$defs/relative_path" }
+      }
+    },
+    "delete_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/delete_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_delete_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/delete_note_input" },
+        "output": { "$ref": "#/$defs/delete_note_output" }
+      }
+    },
+
+    "restore_note_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" }
+      }
+    },
+    "restore_note_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "path": { "$ref": "#/$defs/relative_path" }
+      }
+    },
+    "restore_note_output": {
+      "oneOf": [{ "$ref": "#/$defs/restore_note_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_restore_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/restore_note_input" },
+        "output": { "$ref": "#/$defs/restore_note_output" }
+      }
+    },
+
+    "search_notes_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 500 }
+      }
+    },
+    "search_notes_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["results"],
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["id", "path", "snippet"],
+            "properties": {
+              "id": { "$ref": "#/$defs/note_id" },
+              "path": { "$ref": "#/$defs/relative_path" },
+              "title": { "type": "string" },
+              "snippet": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "search_notes_output": {
+      "oneOf": [{ "$ref": "#/$defs/search_notes_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_search_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/search_notes_input" },
+        "output": { "$ref": "#/$defs/search_notes_output" }
+      }
+    },
+
+    "set_reminder_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "remind_at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "remind_at": {
+          "description": "The reminder time, or null to clear it.",
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "if_hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "set_reminder_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "remind_at", "hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "remind_at": {
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "set_reminder_output": {
+      "oneOf": [{ "$ref": "#/$defs/set_reminder_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_set_reminder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/set_reminder_input" },
+        "output": { "$ref": "#/$defs/set_reminder_output" }
+      }
+    },
+
+    "run_note_action_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "instruction": {
+          "description": "A new instruction. The server appends it to the body as an @ai line and runs it.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "action_id": {
+          "description": "Re-run this one existing action.",
+          "$ref": "#/$defs/action_id"
+        },
+        "provider": { "$ref": "#/$defs/name" },
+        "model": { "type": "string", "minLength": 1 }
+      },
+      "not": { "required": ["instruction", "action_id"] }
+    },
+    "run_note_action_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "hash", "actions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/note_id" },
+        "hash": { "$ref": "#/$defs/hash" },
+        "actions": {
+          "description": "One entry per action that was dispatched by this call, in note order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/action" }
+        }
+      }
+    },
+    "run_note_action_output": {
+      "oneOf": [{ "$ref": "#/$defs/run_note_action_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_run_note_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/run_note_action_input" },
+        "output": { "$ref": "#/$defs/run_note_action_output" }
+      }
+    },
+
+    "complete_action_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note_id", "action_id", "status"],
+      "properties": {
+        "note_id": { "$ref": "#/$defs/note_id" },
+        "action_id": { "$ref": "#/$defs/action_id" },
+        "status": { "type": "string", "enum": ["done", "failed"] },
+        "result": {
+          "description": "Markdown to put inside the result block.",
+          "type": "string"
+        },
+        "error": {
+          "description": "Short reason. Only with status failed.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$"
+        }
+      },
+      "if": { "required": ["error"] },
+      "then": { "properties": { "status": { "const": "failed" } } }
+    },
+    "complete_action_result": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["note_id", "action"],
+      "properties": {
+        "note_id": { "$ref": "#/$defs/note_id" },
+        "action": { "$ref": "#/$defs/action" }
+      }
+    },
+    "complete_action_output": {
+      "oneOf": [{ "$ref": "#/$defs/complete_action_result" }, { "$ref": "#/$defs/error_result" }]
+    },
+    "call_complete_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "$ref": "#/$defs/complete_action_input" },
+        "output": { "$ref": "#/$defs/complete_action_output" }
+      }
+    },
+
+    "webhook_payload": {
+      "description": "JSON body of the POST an app sends to an agent with transport webhook.",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["spec_version", "note_id", "action_id", "instruction", "note_markdown", "callback"],
+      "properties": {
+        "spec_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+        "note_id": { "$ref": "#/$defs/note_id" },
+        "action_id": { "$ref": "#/$defs/action_id" },
+        "instruction": { "type": "string", "minLength": 1 },
+        "note_markdown": {
+          "description": "The whole note file (front matter and body) at dispatch time.",
+          "type": "string"
+        },
+        "callback": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["url", "token"],
+          "properties": {
+            "url": {
+              "description": "The MCP endpoint to call complete_action on.",
+              "type": "string",
+              "pattern": "^https?://[^\\s]+$"
+            },
+            "token": {
+              "description": "One-time bearer token, valid only for complete_action on this action while it is pending.",
+              "type": "string",
+              "minLength": 16
+            }
+          }
+        }
+      }
+    }
+  }
+}

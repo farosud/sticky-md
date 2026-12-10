@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sticky.md/spec/0.2/schema/folder-config.schema.json",
+  "title": "sticky.md folder config (spec 0.2)",
+  "description": "sticky.config.yml (or .sticky.yml) at the root of a notes folder, after a YAML 1.1 safe load. Unknown fields are allowed, except field names that would hold a secret: keys never live in files.",
+  "type": "object",
+  "additionalProperties": true,
+  "propertyNames": { "$ref": "#/$defs/not_a_secret_field" },
+  "properties": {
+    "spec_version": {
+      "description": "Default spec version for new notes in this folder. A note's own spec_version always wins.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "default_provider": { "$ref": "#/$defs/name" },
+    "providers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/provider" }
+    },
+    "agents": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/agent" }
+    },
+    "mcp": { "$ref": "#/$defs/mcp" },
+    "trash": { "$ref": "#/$defs/trash" }
+  },
+  "$defs": {
+    "name": {
+      "description": "A lowercase name: letters, digits and hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "keychain_ref": {
+      "description": "A reference to an item in the app's Keychain (or the platform's secret store). Never the secret itself.",
+      "type": "string",
+      "pattern": "^keychain:[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "not_a_secret_field": {
+      "description": "Field names that are refused because they would put a secret in a file.",
+      "not": {
+        "enum": [
+          "api_key",
+          "apikey",
+          "key",
+          "secret",
+          "token",
+          "password",
+          "bearer",
+          "authorization",
+          "client_secret",
+          "access_token"
+        ]
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": true,
+      "propertyNames": { "$ref": "#/$defs/not_a_secret_field" },
+      "required": ["name", "type", "base_url"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name", "not": { "const": "ai" } },
+        "type": {
+          "description": "Spec 0.2 defines one type. \"anthropic\" and \"apple-on-device\" are reserved names and are not valid yet.",
+          "type": "string",
+          "enum": ["openai-compatible"]
+        },
+        "base_url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "model": { "type": "string", "minLength": 1 },
+        "api_key_ref": { "$ref": "#/$defs/keychain_ref" },
+        "api_key_env": {
+          "description": "Name of an environment variable that holds the key. For headless tools only.",
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": true,
+      "propertyNames": { "$ref": "#/$defs/not_a_secret_field" },
+      "required": ["name", "transport"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name", "not": { "const": "ai" } },
+        "transport": {
+          "type": "string",
+          "enum": ["webhook", "mcp", "openai-compatible"]
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "secret_ref": { "$ref": "#/$defs/keychain_ref" },
+        "timeout": {
+          "description": "How long an action may stay pending: a whole number followed by s, m or h, e.g. \"15m\".",
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smh]$"
+        },
+        "model": {
+          "description": "Model id, used only by the openai-compatible transport.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "required": ["transport"],
+        "properties": { "transport": { "enum": ["webhook", "openai-compatible"] } }
+      },
+      "then": { "required": ["url"] }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": true,
+      "propertyNames": { "$ref": "#/$defs/not_a_secret_field" },
+      "properties": {
+        "permission": {
+          "description": "Highest permission level any MCP client can get in this folder. Default: read-only.",
+          "type": "string",
+          "enum": ["read-only", "write", "destructive"]
+        },
+        "allow_ai_actions": {
+          "description": "Lets write-level clients call run_note_action. Default: false.",
+          "type": "boolean"
+        },
+        "bind": {
+          "description": "Address the HTTP transport listens on. Default: 127.0.0.1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "trash": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "path": {
+          "description": "Trash folder, relative to the notes folder. Default: .trash",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]"
+        },
+        "keep_days": {
+          "description": "Days a trashed note is kept before the app may purge it. Default: 30.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
