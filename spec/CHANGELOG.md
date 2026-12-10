@@ -72,6 +72,13 @@ These are small choices needed to make the rules checkable. Each is easy to chan
 - `<name>.conflict-<time>.md` files are not notes, so their id is not a duplicate.
 - Without adapters, a webhook `secret_ref` is sent as `Authorization: Bearer <secret>`.
 
+### Clarified after the merge (2026-12-10, no format change)
+
+- Restore removes an emptied front matter: after `trashed_from` and `trashed_at` are removed, if nothing is left
+  between the `---` lines, the `---`/`---` pair is removed too. A note with no front matter round-trips byte for
+  byte; a note that was literally `---`, `---`, body is restored as body alone. README 6; fixture
+  `valid/empty-front-matter.md`.
+
 ## 0.1 (2026-12-09)
 
 First draft: file format, folder config, MCP tool list, interop notes and open questions.
