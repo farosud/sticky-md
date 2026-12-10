@@ -4,10 +4,13 @@ import Foundation
 public struct NoteSummary: Sendable, Equatable {
     /// The note's `id`; nil when the file has none.
     public let id: String?
+    /// The `title` field.
     public let title: String?
+    /// The `color` field, when it is a valid color.
     public let color: NoteColor?
     /// The `pinned` field; false when missing.
     public let pinned: Bool
+    /// The `status` field, when it is a known status.
     public let status: NoteStatus?
     /// The `tags` field; empty when missing.
     public let tags: [String]
@@ -23,13 +26,17 @@ public struct NoteSummary: Sendable, Equatable {
 
 /// An id that two or more files share, with every path that has it (the trash counts).
 public struct DuplicateID: Sendable, Equatable {
+    /// The shared id.
     public let id: String
+    /// Every file that has it, sorted.
     public let paths: [String]
 }
 
 /// A note file that could not be read during a scan.
 public struct UnreadableNote: Sendable {
+    /// The path relative to the notes folder.
     public let path: String
+    /// Why it could not be read.
     public let error: NoteFileError
 }
 

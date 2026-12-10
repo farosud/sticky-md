@@ -20,5 +20,6 @@ public struct ContentHash: Sendable, Hashable, CustomStringConvertible {
         self.text = text.lowercased()
     }
 
+    /// The written form, same as `text`.
     public var description: String { text }
 }
