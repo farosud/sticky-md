@@ -136,7 +136,8 @@ Loading never throws for content problems: the body and every byte are always av
 ## Files
 ```
 Sources/StickyKit/TextLine.swift            line splitting
-Sources/StickyKit/NoteDocument.swift        storage, load, serialized, mutations
+Sources/StickyKit/NoteDocument.swift        storage, load, serialized
+Sources/StickyKit/NoteDocument+Mutations.swift  set, remove, setBody
 Sources/StickyKit/NoteDocument+File.swift   init(contentsOf:), atomic write(to:)
 Sources/StickyKit/NoteErrors.swift          NoteParseError, FieldProblem, NoteFileError
 Sources/StickyKit/FrontMatterValue.swift    the value enum and its literals
