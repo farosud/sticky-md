@@ -48,6 +48,8 @@ final class StubServer: @unchecked Sendable {
     private let handler: @Sendable (Request) -> Response
     private let lock = NSLock()
     private var received: [Request] = []
+    private var stopped = false
+    private let closed = DispatchSemaphore(value: 0)
 
     /// The provider base URL of this server.
     var baseURL: URL { URL(string: "http://127.0.0.1:\(port)/v1")! }
@@ -79,25 +81,45 @@ final class StubServer: @unchecked Sendable {
         }
         port = UInt16(bigEndian: address.sin_port)
         Thread.detachNewThread { [self] in
-            while true {
+            // Only this thread uses and closes the listener, so its descriptor number is never reused under it.
+            while !isStopped {
                 let client = accept(listener, nil, nil)
-                guard client >= 0 else { return }
-                Thread.detachNewThread { self.serve(client) }
+                guard client >= 0 else { continue }
+                if isStopped {
+                    close(client)
+                } else {
+                    Thread.detachNewThread { self.serve(client) }
+                }
             }
+            close(listener)
+            closed.signal()
         }
     }
 
-    /// Stops accepting connections.
-    func stop() {
-        shutdown(listener, SHUT_RDWR)
-        close(listener)
-    }
+    private var isStopped: Bool { lock.withLock { stopped } }
 
-    /// A port on 127.0.0.1 that nothing listens on (it was bound and released).
-    static func closedPort() throws -> UInt16 {
-        let server = try StubServer { _ in Response() }
-        server.stop()
-        return server.port
+    /// Stops the server. When this returns the port is closed and nothing more is accepted.
+    func stop() {
+        let wasStopped = lock.withLock {
+            let before = stopped
+            stopped = true
+            return before
+        }
+        guard !wasStopped else { return }
+        // Wake the accept loop with one last connection, then wait until it has closed the listener.
+        let waker = socket(AF_INET, SOCK_STREAM, 0)
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        _ = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { raw in
+                connect(waker, raw, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        closed.wait()
+        close(waker)
     }
 
     private func serve(_ client: Int32) {
@@ -150,6 +172,9 @@ final class StubServer: @unchecked Sendable {
         return Request(method: String(start[0]), path: String(start[1]), headers: headers, body: body)
     }
 }
+
+/// A base URL on this machine that refuses connections at once: port 1 is privileged and nothing listens on it.
+let refusingBaseURL = URL(string: "http://127.0.0.1:1/v1")!
 
 /// A secret store backed by a dictionary, and a record of the names that were asked for.
 final class FakeSecretStore: SecretStore, @unchecked Sendable {

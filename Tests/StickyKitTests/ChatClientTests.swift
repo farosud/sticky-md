@@ -123,9 +123,9 @@ import Testing
     }
 
     @Test func reportsARefusedConnection() async throws {
-        let base = URL(string: "http://127.0.0.1:\(try StubServer.closedPort())/v1")!
         await #expect(throws: ChatError.transport(.cannotConnectToHost)) {
-            try await OpenAICompatibleClient().complete(ChatRequest(baseURL: base, model: "m", messages: messages))
+            try await OpenAICompatibleClient().complete(
+                ChatRequest(baseURL: refusingBaseURL, model: "m", messages: messages))
         }
         #expect(ChatError.transport(.cannotConnectToHost).reason == "connection refused")
     }
