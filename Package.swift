@@ -9,6 +9,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "StickyKit"),
-        .testTarget(name: "StickyKitTests", dependencies: ["StickyKit"]),
+        .testTarget(name: "StickyKitTests", dependencies: ["StickyKit"], resources: [.copy("Fixtures")]),
     ]
 )
