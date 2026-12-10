@@ -1,0 +1,8 @@
+# The smallest useful config: one local provider, no keys, MCP defaults (read-only, loopback).
+spec_version: "0.2"
+default_provider: "local"
+providers:
+  - name: "local"
+    type: "openai-compatible"
+    base_url: "http://localhost:11434/v1"
+    model: "llama3.2"   # example model id

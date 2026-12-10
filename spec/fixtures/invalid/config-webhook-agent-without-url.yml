@@ -1,0 +1,6 @@
+# invalid (agents/0/url): a webhook agent needs a url to POST to
+spec_version: "0.2"
+agents:
+  - name: "grok-pm"
+    transport: "webhook"
+    secret_ref: "keychain:grok-pm-webhook"

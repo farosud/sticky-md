@@ -1,0 +1,55 @@
+[
+  {
+    "why": "update_note takes if_hash; the 0.1 argument if_updated is gone",
+    "tool": "update_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "body": "x", "if_updated": "2026-12-09T10:15:00-03:00" }
+  },
+  {
+    "why": "update_note cannot take body and append together",
+    "tool": "update_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "body": "x", "append": "y" }
+  },
+  {
+    "why": "update_note cannot change a note's id",
+    "tool": "update_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "front_matter": { "id": "another-id" } }
+  },
+  {
+    "why": "a conflict error must say where the caller's version was saved (conflict_path)",
+    "tool": "update_note",
+    "output": { "error": { "code": "conflict", "message": "The note changed since you read it." } }
+  },
+  {
+    "why": "error codes are a fixed list",
+    "tool": "read_note",
+    "output": { "error": { "code": "oops", "message": "Something happened" } }
+  },
+  {
+    "why": "move_note needs a folder or a position",
+    "tool": "move_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1" }
+  },
+  {
+    "why": "paths never leave the notes folder",
+    "tool": "move_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "folder": "../elsewhere" }
+  },
+  {
+    "why": "complete_action can only finish an action as done or failed, never set it back to pending",
+    "tool": "complete_action",
+    "input": { "note_id": "01JEX7Q2K3M4N5P6R7S8T9V0A3", "action_id": "a1", "status": "pending" }
+  },
+  {
+    "why": "an action result names an agent or a provider, not both",
+    "tool": "complete_action",
+    "output": {
+      "note_id": "01JEX7Q2K3M4N5P6R7S8T9V0A3",
+      "action": { "id": "a1", "status": "done", "agent": "grok-pm", "provider": "local", "at": "2026-12-09T18:09:30-03:00" }
+    }
+  },
+  {
+    "why": "set_reminder timestamps need an offset",
+    "tool": "set_reminder",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2", "remind_at": "2026-12-10T09:00:00" }
+  }
+]
