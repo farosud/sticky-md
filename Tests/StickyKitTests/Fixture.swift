@@ -26,6 +26,15 @@ enum Fixture {
     }
 }
 
+/// Access to the spec's own fixtures under `spec/fixtures/`, read from the checkout the tests were built from.
+enum SpecFixture {
+    static func data(_ path: String, file: String = #filePath) throws -> Data {
+        let root = URL(fileURLWithPath: file).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return try Data(contentsOf: root.appendingPathComponent("spec/fixtures").appendingPathComponent(path))
+    }
+}
+
 /// Splits text into lines that keep their terminators, so a line-by-line diff also sees line-ending changes.
 func rawLines(_ text: String) -> [String] {
     var lines: [String] = []

@@ -444,6 +444,9 @@ trashed_at: "2026-12-09T19:00:00-03:00"
 
 - Restoring moves the file back to `trashed_from` (with a suffix if that path is taken, creating folders if
   needed) and removes both fields.
+- Exception: if nothing is left between the `---` lines after that, the empty `---`/`---` pair is removed too.
+  This is what lets a note with no front matter come back byte for byte. The price: a note that was literally
+  `---`, `---`, body is restored as body alone (fixture `valid/empty-front-matter.md`).
 - A trashed note keeps its `id`, and ids stay unique across the trash.
 - Notes in the trash are not listed or searched unless asked (`list_notes` with `trashed: true`).
 - Files older than `keep_days` may be purged by the app. Agents and MCP clients can never purge.
