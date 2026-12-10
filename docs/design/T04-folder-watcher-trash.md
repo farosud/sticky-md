@@ -69,6 +69,13 @@ overwrites a file and never loses an edit made a moment before. If the name is t
   (escapes the folder, points into the trash or a dot folder, not `.md`), the note is restored to the root under its
   own file name instead: a restore must always produce a visible note inside the folder.
 - If the patch step fails after the move, the move is undone and the error is thrown.
+- A note with **no front matter** gets one when it is trashed (two fields between two `---` lines). Restoring
+  removes the fields and then drops the front matter if nothing is left between the `---` lines, so the note is
+  the same bytes as before. Known edge: a note that was literally `---`, `---`, body (an empty front matter) loses
+  those two lines on a trash + restore. Without a marker in the file the two cases cannot be told apart, and plain
+  Markdown files are by far the common one.
+- Values are written by T03's safe-form encoder, so `trashed_at` is always quoted and `trashed_from` is quoted
+  only when the path needs it (`trashed_from: projects/site/old-idea.md` is a plain YAML string).
 
 A crash between move and patch leaves a trashed file without `trashed_*` (restore falls back to the root) or a
 restored file that still has them (harmless extra fields). No bytes are lost in either case.
@@ -99,7 +106,13 @@ as `scan()`, trash included) produce changes, so temp files and conflict copies 
 rewrites the file (trash, restore) changes the inode and shows up as `.deleted` + `.created`.
 
 All state lives on one serial dispatch queue; the FSEvents stream delivers on that queue. `stop()` (also run by
-`deinit`) invalidates the stream and finishes `changes`.
+`deinit`) invalidates the stream and finishes `changes`. The stream is created with `NoDefer`, so the first event
+after a quiet period is delivered at once and `latency` only batches the ones that follow. The first snapshot is
+taken after the stream starts, so no change can fall between the two. `init` throws
+`NotesFolderError.watchFailed` when the folder is missing or the stream cannot start.
+
+Cost: one `lstat` per note file per FSEvents batch. That is fine for a notes folder (hundreds to a few thousand
+files); narrowing the walk to the event paths is a later optimization if a profile asks for it.
 
 ## Tests (all in temp folders)
 - Index: fields, subfolders, trash on request, dot folders and conflict copies skipped, duplicates across the trash,
