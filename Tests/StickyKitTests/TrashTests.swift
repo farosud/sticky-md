@@ -76,6 +76,46 @@ import Testing
         }
     }
 
+    /// Spec section 6, the exception: restore cannot tell an empty front matter from the one trash created.
+    @Test func anEmptyFrontMatterIsDroppedByTrashThenRestore() async throws {
+        try await Sandbox.run { sandbox in
+            let original = try SpecFixture.data("valid/empty-front-matter.md")
+            #expect(original == Data("---\n---\nbody\n".utf8))
+            try sandbox.write("empty-front-matter.md", original)
+
+            let trashed = try sandbox.folder.trash("empty-front-matter.md", now: now, timeZone: buenosAires)
+
+            #expect(
+                try sandbox.text(trashed)
+                    == "---\ntrashed_from: empty-front-matter.md\ntrashed_at: \"2026-12-09T19:00:00-03:00\"\n---\nbody\n"
+            )
+
+            let restored = try sandbox.folder.restore(trashed)
+
+            #expect(restored == "empty-front-matter.md")
+            #expect(try sandbox.text(restored) == "body\n")
+            #expect(try sandbox.files() == ["empty-front-matter.md"])
+        }
+    }
+
+    @Test func aPlainNoteWithNoFrontMatterComesBackByteForByte() async throws {
+        try await Sandbox.run { sandbox in
+            let original = try SpecFixture.data("valid/no-front-matter.md")
+            #expect(!NoteDocument(contents: String(decoding: original, as: UTF8.self)).hasFrontMatter)
+            try sandbox.write("no-front-matter.md", original)
+
+            let trashed = try sandbox.folder.trash("no-front-matter.md", now: now, timeZone: buenosAires)
+
+            #expect(try sandbox.data(trashed) != original)
+            #expect(try sandbox.folder.read(trashed).document.frontMatter.trashedFrom == "no-front-matter.md")
+
+            let restored = try sandbox.folder.restore(trashed)
+
+            #expect(restored == "no-front-matter.md")
+            #expect(try sandbox.data(restored) == original)
+        }
+    }
+
     @Test func aTakenNameInTheTrashGetsASuffixAndNothingIsOverwritten() async throws {
         try await Sandbox.run { sandbox in
             try sandbox.write("a/idea.md", note(id: "first"))
