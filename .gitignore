@@ -11,3 +11,5 @@ node_modules/
 .env.*
 *.p12
 *.mobileprovision
+__pycache__/
+*.pyc

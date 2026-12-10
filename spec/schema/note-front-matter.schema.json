@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sticky.md/spec/0.2/schema/note-front-matter.schema.json",
+  "title": "sticky.md note front matter (spec 0.2)",
+  "description": "The YAML front matter of one note, after a YAML 1.1 safe load. Every field is optional and unknown fields are allowed (apps must keep them). A value that YAML turns into a non-string (an unquoted timestamp, an unquoted #hex color, an unquoted 0.2) fails this schema on purpose.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "spec_version": {
+      "description": "Spec version this note follows. Always a quoted string, e.g. \"0.2\".",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "description": "Stable id, unique in the notes folder (including the trash). ULID recommended.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "type": {
+      "description": "Known values: plain, checklist, agent. Any other string is allowed and renders as plain.",
+      "type": "string",
+      "minLength": 1
+    },
+    "color": {
+      "description": "A named color or a quoted \"#RRGGBB\".",
+      "type": "string",
+      "anyOf": [
+        { "enum": ["yellow", "pink", "blue", "green", "purple", "gray"] },
+        { "pattern": "^#[0-9A-Fa-f]{6}$" }
+      ]
+    },
+    "pinned": {
+      "type": "boolean"
+    },
+    "position": {
+      "description": "Optional creation hint only. Live window geometry is stored per device, outside the notes folder.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "exclusiveMinimum": 0 },
+        "h": { "type": "number", "exclusiveMinimum": 0 },
+        "display": { "type": "string" }
+      }
+    },
+    "created": { "$ref": "#/$defs/timestamp" },
+    "updated": { "$ref": "#/$defs/timestamp" },
+    "remind_at": { "$ref": "#/$defs/timestamp" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["open", "done", "archived"]
+    },
+    "agent": {
+      "description": "Name of an agent registered in the folder config. Makes the note an agent note.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "not": { "const": "ai" }
+    },
+    "ai": {
+      "description": "Per-note override of the provider and model used by @ai and /do lines.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "provider": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "model": { "type": "string", "minLength": 1 }
+      }
+    },
+    "trashed_from": {
+      "description": "Only on notes in the trash: the original path, relative to the notes folder, with forward slashes.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\]"
+    },
+    "trashed_at": { "$ref": "#/$defs/timestamp" }
+  },
+  "dependentRequired": {
+    "trashed_from": ["trashed_at"],
+    "trashed_at": ["trashed_from"]
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "ISO 8601 date and time with T and an offset (Z or +hh:mm / -hh:mm), as a quoted string.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

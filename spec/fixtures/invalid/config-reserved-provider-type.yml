@@ -1,0 +1,7 @@
+# invalid (providers/0/type): anthropic is a reserved provider type name, not usable in 0.2
+spec_version: "0.2"
+providers:
+  - name: "claude"
+    type: "anthropic"
+    base_url: "https://api.anthropic.com"
+    api_key_ref: "keychain:anthropic"

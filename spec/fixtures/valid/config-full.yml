@@ -1,0 +1,44 @@
+spec_version: "0.2"
+default_provider: "local"
+providers:
+  - name: "local"
+    type: "openai-compatible"
+    base_url: "http://localhost:11434/v1"          # Ollama
+    model: "llama3.2"                              # example model id
+  - name: "lmstudio"
+    type: "openai-compatible"
+    base_url: "http://localhost:1234/v1"
+    model: "qwen2.5-7b-instruct"                   # example model id
+  - name: "openrouter"
+    type: "openai-compatible"
+    base_url: "https://openrouter.ai/api/v1"
+    api_key_ref: "keychain:openrouter"             # the key lives in the app's Keychain
+    model: "openai/gpt-4o-mini"                    # example model id
+  - name: "gemini"
+    type: "openai-compatible"
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+    api_key_env: "GEMINI_API_KEY"                  # headless tools only
+    model: "gemini-2.0-flash"                      # example model id
+agents:
+  - name: "grok-pm"
+    transport: "webhook"
+    url: "https://agents.example.com/hooks/sticky"
+    secret_ref: "keychain:grok-pm-webhook"
+    timeout: "15m"
+  - name: "hermes"
+    transport: "mcp"
+    timeout: "1h"
+  - name: "writer"
+    transport: "openai-compatible"
+    url: "http://localhost:11434/v1"
+    model: "llama3.2"                              # example model id
+mcp:
+  permission: "write"
+  allow_ai_actions: false
+  bind: "127.0.0.1"
+  port: 8765
+trash:
+  path: ".trash"
+  keep_days: 30
+some_other_app:
+  theme: "dark"                                    # unknown fields are kept
