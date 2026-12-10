@@ -1,0 +1,229 @@
+[
+  {
+    "tool": "list_notes",
+    "input": { "tag": "launch", "status": "open", "limit": 50 },
+    "output": {
+      "notes": [
+        {
+          "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2",
+          "path": "checklist-reminder.md",
+          "title": "Launch checklist",
+          "type": "checklist",
+          "color": "#FFEB3B",
+          "pinned": true,
+          "status": "open",
+          "tags": ["launch", "website", "2026"],
+          "updated": "2026-12-09T17:42:00-03:00"
+        }
+      ],
+      "next_cursor": "b2Zmc2V0OjUw"
+    }
+  },
+  {
+    "tool": "list_notes",
+    "input": { "trashed": true },
+    "output": {
+      "notes": [
+        { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6", "path": ".trash/old-idea.md", "title": "Old idea", "trashed": true }
+      ]
+    }
+  },
+  {
+    "tool": "list_notes",
+    "input": { "agent": "grok-pm" },
+    "output": {
+      "notes": [{ "id": "01JEX7Q2K3M4N5P6R7S8T9V0A3", "path": "agent-note.md", "agent": "grok-pm", "type": "agent" }]
+    }
+  },
+  {
+    "tool": "read_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1" },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+      "path": "plain.md",
+      "hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "front_matter": {
+        "spec_version": "0.2",
+        "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+        "title": "Wifi at the studio",
+        "color": "yellow"
+      },
+      "body": "\nNetwork is on the back of the router. Ask Caro for the guest password.\n",
+      "updated": "2026-12-09T10:15:00-03:00"
+    }
+  },
+  {
+    "tool": "read_note",
+    "input": { "id": "does-not-exist" },
+    "output": { "error": { "code": "not_found", "message": "No note with id does-not-exist" } }
+  },
+  {
+    "tool": "create_note",
+    "input": {
+      "body": "- [ ] Call the dentist\n",
+      "title": "Dentist",
+      "color": "#FF8A80",
+      "tags": ["health"],
+      "remind_at": "2026-12-11T09:00:00-03:00",
+      "folder": "personal"
+    },
+    "output": {
+      "id": "01JEXB0000000000000000NEW1",
+      "path": "personal/dentist.md",
+      "hash": "sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
+    }
+  },
+  {
+    "tool": "update_note",
+    "input": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+      "append": "\nThe guest network is called studio-guest.\n",
+      "front_matter": { "color": "#C8E6C9", "remind_at": null },
+      "if_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+      "updated": "2026-12-09T18:20:00-03:00",
+      "hash": "sha256:fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9"
+    }
+  },
+  {
+    "tool": "update_note",
+    "input": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+      "body": "Replaced body.\n",
+      "if_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "output": {
+      "error": {
+        "code": "conflict",
+        "message": "The note changed since you read it. Your version was saved next to it.",
+        "conflict_path": "plain.conflict-20261209T212000Z.md"
+      }
+    }
+  },
+  {
+    "tool": "move_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "folder": "studio" },
+    "output": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "path": "studio/plain.md" }
+  },
+  {
+    "tool": "move_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "position": { "x": 40, "y": 40 } },
+    "output": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1", "path": "studio/plain.md", "position": { "x": 40, "y": 40 } }
+  },
+  {
+    "tool": "delete_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6" },
+    "output": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6", "trash_path": ".trash/old-idea.md" }
+  },
+  {
+    "tool": "delete_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6" },
+    "output": { "error": { "code": "permission_denied", "message": "delete_note needs the destructive level" } }
+  },
+  {
+    "tool": "restore_note",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6" },
+    "output": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A6", "path": "projects/site/old-idea.md" }
+  },
+  {
+    "tool": "search_notes",
+    "input": { "query": "router", "limit": 10 },
+    "output": {
+      "results": [
+        {
+          "id": "01JEX7Q2K3M4N5P6R7S8T9V0A1",
+          "path": "plain.md",
+          "title": "Wifi at the studio",
+          "snippet": "Network is on the back of the router."
+        }
+      ]
+    }
+  },
+  {
+    "tool": "set_reminder",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2", "remind_at": "2026-12-10T09:00:00-03:00" },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2",
+      "remind_at": "2026-12-10T09:00:00-03:00",
+      "hash": "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"
+    }
+  },
+  {
+    "tool": "set_reminder",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2", "remind_at": null },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A2",
+      "remind_at": null,
+      "hash": "sha256:3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278"
+    }
+  },
+  {
+    "tool": "run_note_action",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A4", "instruction": "summarize the open items", "provider": "openrouter" },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A4",
+      "hash": "sha256:b17ef6d19c7a5b1ee83b907c595526dcb1eb06db8227d650d5dda0a9f4ce8cd9",
+      "actions": [
+        {
+          "id": "a1",
+          "status": "done",
+          "provider": "openrouter",
+          "model": "openai/gpt-4o-mini",
+          "at": "2026-12-09T12:10:00Z",
+          "result": "Two items are still open: oat milk and coffee."
+        }
+      ]
+    }
+  },
+  {
+    "tool": "run_note_action",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A3" },
+    "output": {
+      "id": "01JEX7Q2K3M4N5P6R7S8T9V0A3",
+      "hash": "sha256:4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+      "actions": [
+        { "id": "01JEXA0000000000000000PEND", "status": "pending", "agent": "grok-pm", "at": "2026-12-09T18:05:12-03:00" }
+      ]
+    }
+  },
+  {
+    "tool": "run_note_action",
+    "input": { "id": "01JEX7Q2K3M4N5P6R7S8T9V0A4" },
+    "output": {
+      "error": { "code": "ai_actions_disabled", "message": "Set mcp.allow_ai_actions: true in the folder config to allow this" }
+    }
+  },
+  {
+    "tool": "complete_action",
+    "input": {
+      "note_id": "01JEX7Q2K3M4N5P6R7S8T9V0A3",
+      "action_id": "01JEXA0000000000000000PEND",
+      "status": "done",
+      "result": "Stick with it: smart notes that live in plain files."
+    },
+    "output": {
+      "note_id": "01JEX7Q2K3M4N5P6R7S8T9V0A3",
+      "action": {
+        "id": "01JEXA0000000000000000PEND",
+        "status": "done",
+        "agent": "grok-pm",
+        "at": "2026-12-09T18:09:30-03:00",
+        "result": "Stick with it: smart notes that live in plain files."
+      }
+    }
+  },
+  {
+    "tool": "complete_action",
+    "input": {
+      "note_id": "01JEX7Q2K3M4N5P6R7S8T9V0A3",
+      "action_id": "01JEXA0000000000000000PEND",
+      "status": "failed",
+      "error": "the agent gave up"
+    },
+    "output": {
+      "error": { "code": "action_not_pending", "message": "Action 01JEXA0000000000000000PEND is already done" }
+    }
+  }
+]

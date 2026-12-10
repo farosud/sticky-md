@@ -1,0 +1,8 @@
+# invalid (providers/0/api_key): key in config; keys never live in files, use api_key_ref
+spec_version: "0.2"
+providers:
+  - name: "openrouter"
+    type: "openai-compatible"
+    base_url: "https://openrouter.ai/api/v1"
+    api_key: sk-test-000
+    model: "openai/gpt-4o-mini"

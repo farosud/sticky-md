@@ -1,0 +1,6 @@
+# invalid (providers/0/type): unknown provider type; 0.2 only defines openai-compatible
+spec_version: "0.2"
+providers:
+  - name: "mystery"
+    type: "my-custom-llm"
+    base_url: "http://localhost:9999/v1"
