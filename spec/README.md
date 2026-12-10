@@ -405,8 +405,8 @@ The app sends `POST <url>` with `Content-Type: application/json` and this body
 |---|---|---|
 | `mcp.permission` | `read-only` | The highest level any MCP client can get in this folder (section 7.2) |
 | `mcp.allow_ai_actions` | `false` | Must be `true` before any MCP client can call `run_note_action` |
-| `mcp.bind` | `127.0.0.1` | Address the HTTP transport listens on |
-| `mcp.port` | chosen by the app | Port the HTTP transport listens on |
+| `mcp.bind` | `127.0.0.1` | Address the HTTP transport listens on (not used over stdio) |
+| `mcp.port` | chosen by the app | Port the HTTP transport listens on (not used over stdio) |
 | `trash.path` | `.trash` | Trash folder, relative to the notes folder |
 | `trash.keep_days` | `30` | Days before the app may purge a trashed note |
 
@@ -460,17 +460,17 @@ The spec is transport-neutral: the tools behave the same over stdio, HTTP or any
 The reference app serves MCP over HTTP on **loopback** (`127.0.0.1`), with one **bearer token per client**. Each
 token has its own permission level, never higher than `mcp.permission`. Tokens are secrets: they live in the
 Keychain, never in the config, the notes or the logs. The user may choose to expose the server on their own
-tailnet (a private network between their devices) so that agents on their other machines can call back;
-`mcp.bind` and `mcp.port` set where the server listens. A server must not listen beyond loopback unless the user
-asked for it.
+tailnet (a private network between their devices) so that agents on their other machines can call back.
+`mcp.bind` and `mcp.port` set where the HTTP transport listens; they mean nothing to a stdio server, which needs
+no address and is local by nature. A server must not listen beyond loopback unless the user asked for it.
 
 ### 7.2 Permissions
 
-| Level | Tools |
-|---|---|
-| `read-only` | `list_notes`, `read_note`, `search_notes`, resources |
-| `write` | adds `create_note`, `update_note`, `move_note`, `set_reminder`, `restore_note`, `complete_action`, and `run_note_action` (see below) |
-| `destructive` | adds `delete_note` |
+| Level | Tools | Total |
+|---|---|---|
+| `read-only` | `list_notes` (including `trashed: true`), `read_note`, `search_notes`, resources | 3 |
+| `write` | adds `create_note`, `update_note`, `move_note`, `set_reminder`, `restore_note`, `complete_action`, and `run_note_action` (see below) | 10 |
+| `destructive` | adds `delete_note` | 11 |
 
 - `restore_note` is in `write`: it only brings notes back.
 - `run_note_action` costs money or agent time, so it needs **two** things: the `write` level **and**

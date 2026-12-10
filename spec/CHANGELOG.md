@@ -7,32 +7,37 @@ It also makes the spec machine-checked: JSON Schemas, fixtures and a validator t
 
 ### Findings fixed
 
-Finding ids: `Y` = YAML and format safety, `S` = security, `I` = interop and MCP.
-
-> **About the ids.** The ticket (`tickets/T02-spec-v0.2.md`) names I-1 to I-7 next to the change that fixes
-> them. The text of the other findings (Y-1 to Y-5, S-1, I-8 to I-11) is not in this repository, so the rows
-> marked with `*` were matched to findings by the order and topic of the ticket's required changes. If the
-> original numbering differs, only the id column of those rows needs to change; every required change is covered.
+Finding ids come from the validation report for draft 0.1: `Y` = YAML traps (the samples parse, but values can
+change type or be lost), `S` = a syntax issue in the MCP table, `I` = spec inconsistencies.
 
 | Finding | What was wrong in 0.1 | Fix in 0.2 | Where |
 |---|---|---|---|
-| Y-1 `*` | `color: #FFEB3B` is read by YAML as a comment, so the color is null | Hex colors must be quoted | README 2.1, 2.2; front matter schema `color`; fixture `invalid/unquoted-hex-color.md` |
-| Y-2 `*` | Unquoted `spec_version` is a number (`0.10` would become `0.1`) | `spec_version` is a quoted string | README 2.1, 2.2; both schemas; fixture `invalid/unquoted-spec-version.md` |
-| Y-3 `*` | Unquoted timestamps become date objects; writers lose the original text, the `T` and the offset | Timestamps are quoted ISO 8601 strings with `T` and an offset; writers keep their text | README 2.2; schema `$defs/timestamp`; fixtures `invalid/unquoted-timestamp.md`, `invalid/timestamp-without-offset.md` |
-| Y-4 `*` | String fields and tags could turn into numbers or booleans; samples did not all parse; placeholder model ids | String fields are always strings, quoting tags is recommended, every sample is validated, model ids are realistic and marked as examples | README 2.2, 2.3, 4; fixture `invalid/unquoted-tags.md`; validator checks every README block |
-| Y-5 `*` | Saving re-serialized the front matter, losing comments, quoting, order and unknown fields; `position` was rewritten on every drag in a flow-style map | Writers patch lines only; conformance rule "load + save unchanged = identical bytes"; `position` is an optional creation hint in block style and live geometry is per device | README 2.4, 2.5; fixture `valid/unknown-fields-and-comments.md` |
-| S-1 `*` | Keys were one config field away from being written to a synced file | Keys never in files: `api_key_ref: keychain:<name>`; `api_key_env` for headless tools only; the schema refuses secret-like field names | README 4.1; config schema `not_a_secret_field`; fixture `invalid/config-key-in-file.yml` |
-| I-1 | Unclear which `spec_version` counts and what an old reader does with a new note | The note's version wins; the config version is only the default for new notes; unknown major version = read-only, keep every field | README 2.6; error `read_only_note` |
-| I-2 | `restore_note` was described outside the permission list | `restore_note` is in `write` | README 7.2 |
-| I-3 | Any write-level client could spend the user's money with `run_note_action` | `run_note_action` also needs `mcp.allow_ai_actions: true` (default `false`) | README 4.4, 7.2; config schema `mcp.allow_ai_actions`; error `ai_actions_disabled` |
-| I-4 | Two conflict rules (`updated` or a hash; overwrite or sibling file) | One rule: compare a content hash; on mismatch always write `<name>.conflict-<time>.md` and return `conflict` with `conflict_path`; `update_note` takes `if_hash` (was `if_updated`) | README 5, 7.3; tools schema `update_note_input`, `error_result` |
-| I-5 | `move_note` mixed folders and window positions; subfolders and id scope were undefined | Notes may live in subfolders; ids are unique per notes folder including `.trash`; `move_note` with only `position` changes nothing on disk | README 1, 7.3; tools schema `move_note_input` |
-| I-6 | Two resource notations (`note://<id>`, `note://{id}`, `sticky://index`); no way to list the trash or an agent's notes | One notation `note://{id}`; `list_notes` gains `trashed?` and `agent?` | README 7.5, 7.3; tools schema `list_notes_input` |
-| I-7 | Trash location and "original path recorded" were not defined | Default `.trash/`; the trashed file gets `trashed_from` and `trashed_at` | README 6; front matter schema; fixture `valid/trashed-note.md` |
-| I-8 `*` | Provider types and config file precedence were open-ended | v1 provider type is `openai-compatible` only, `anthropic` and `apple-on-device` are reserved; `sticky.config.yml` wins over `.sticky.yml` | README 4, 4.2; config schema `provider.type`; fixtures `invalid/config-unknown-provider-type.yml`, `invalid/config-reserved-provider-type.yml` |
-| I-9 `*` | Action lines and result markers had no grammar: no action id, no status, no escaping, no rule for code blocks | Action line rules (`@ai` = `/do`, `@<agent-name>`, inert in code and result blocks); result marker grammar with `id`, `status`, `agent`/`provider`, `model`, `at`, `error`; `-->` escaped as `--&gt;`; re-run replaces the block by `id` | README 3.1, 3.2; fixtures `valid/agent-note.md`, `valid/ai-actions.md`, `invalid/result-*.md` |
-| I-10 `*` | The transport and who may connect were not specified | Spec is transport-neutral; the reference app serves HTTP on loopback with a bearer token per client, optionally on the user's tailnet; `mcp.bind` and `mcp.port` | README 7.1, 4.4; config schema `mcp` |
-| I-11 `*` | The "Returns" column was pseudo-JSON that no tool could check | Arguments, results and errors of all 11 tools are JSON Schemas | README 7.3, 7.6; `schema/mcp-tools.schema.json`; fixtures `valid/mcp-examples.json`, `invalid/mcp-examples.json` |
+| Y-1 | An unquoted `#RRGGBB` color is read by YAML as a comment, so the color is null; no sample showed a hex color | Hex colors must be quoted; the sample note uses a quoted hex color; the validator rejects a null color | README 2.1, 2.2, 2.3; front matter schema `color`; fixture `invalid/unquoted-hex-color.md` |
+| Y-2 | Unquoted timestamps change type and format depending on the parser (a date object in some, a string in others; the `T` can become a space on write), which breaks byte diffs and hash checks | Timestamps are quoted strings in ISO 8601 with `T` and an offset; writers keep the original text and patch lines instead of re-serializing; conformance rule "load + save unchanged = identical bytes" | README 2.2, 2.5; schema `$defs/timestamp`; fixtures `invalid/unquoted-timestamp.md`, `invalid/timestamp-without-offset.md` |
+| Y-3 | Unquoted `spec_version` becomes a number, and `0.10` becomes `0.1`; the rule was only implied by the samples | "Always quoted" is in the field table and the safety rules | README 2.1, 2.2; both schemas `spec_version`; fixture `invalid/unquoted-spec-version.md` |
+| Y-4 | YAML 1.1 reads `yes`, `no`, `on`, `off` as booleans in free-text fields; the flow-style `position` map gets its `y` key re-quoted by some writers | String fields (`id`, `title`, `color`, `status`, `type`, `agent`, tags) are always strings; quoting tags is recommended; `position` uses block style | README 2.2, 2.4; fixtures `invalid/unquoted-tags.md`, `valid/unknown-fields-and-comments.md` |
+| Y-5 | Placeholder `<model-id>` values are not valid model ids | Realistic model ids (`openai/gpt-4o-mini`, `llama3.2`, `gemini-2.0-flash`), each marked as an example | README 2.3, 4; fixtures `valid/config-*.yml` |
+| S-1 | The "Returns" column was pseudo-JSON; the `list_notes` cell is neither valid JSON nor valid YAML | The column is replaced by references to real JSON Schemas for the arguments, results and errors of every tool | README 7.3, 7.6; `schema/mcp-tools.schema.json`; fixtures `valid/mcp-examples.json`, `invalid/mcp-examples.json` |
+| I-1 | `spec_version` is in every note and in the config, with no rule for which wins or for a note with a higher major version | The note's version wins; the config version is only the default for new notes; unknown major version = read-only, keep every field | README 2.6; error `read_only_note` |
+| I-2 | `restore_note` was in no permission list | `restore_note` is in the `write` list; the table gives the totals (read-only 3, write 10, destructive 11, counting the new `complete_action`) | README 7.2 |
+| I-3 | `run_note_action` was plain `write`, so any write-level client could trigger paid AI calls | `run_note_action` also needs `mcp.allow_ai_actions: true` (default `false`) | README 4.4, 7.2; config schema `mcp.allow_ai_actions`; error `ai_actions_disabled` |
+| I-4 | Conflict handling differed between the `update_note` row (error only) and the conflicts paragraph (sibling file) | One rule: compare a content hash; on mismatch always write `<name>.conflict-<time>.md` and return `conflict` with `conflict_path`; `update_note` takes `if_hash` (was `if_updated`) | README 5, 7.3; tools schema `update_note_input`, `error_result` |
+| I-5 | `move_note` took `folder?` but subfolders and id scope were undefined, and it mixed a file move with a screen move | Notes may live in subfolders; ids are unique per notes folder including `.trash`; `move_note` with only `position` changes nothing on disk | README 1, 7.3; tools schema `move_note_input` |
+| I-6 | Resources were written two ways (`note://<id>` and `note://{id}`); no way to list the trash, so `restore_note` needed an id the agent could not find | One notation `note://{id}`; `list_notes` gains `trashed?` (and `agent?`), available at `read-only` | README 7.5, 7.3; tools schema `list_notes_input` |
+| I-7 | Trash was `.trash/` in one place and configurable in another; where the original path is stored was not said | Default `.trash/` (`trash.path` changes it); the trashed file gets `trashed_from` and `trashed_at` in its front matter | README 6, 4.4; front matter schema; fixture `valid/trashed-note.md` |
+| I-8 | The goals and config listed native Anthropic and Gemini providers, which do not share one request format | v1 provider type is `openai-compatible` only (Ollama, LM Studio, OpenRouter, Gemini's compatible endpoint); `anthropic` and `apple-on-device` are reserved; the goals list was corrected | README goals, 4.2; config schema `provider.type`; fixtures `invalid/config-unknown-provider-type.yml`, `invalid/config-reserved-provider-type.yml` |
+| I-9 | The result marker had no grammar, nothing said what happens when a result contains `-->`, or whether `@ai` in a code fence counts | Marker grammar (space-separated `key=value`, double quotes for values with spaces, defined keys); `-->` in a result is written as `--&gt;`; action lines in fenced code blocks and in result blocks are inert | README 3.1, 3.2; fixtures `valid/agent-note.md`, `valid/ai-actions.md`, `invalid/result-*.md` |
+| I-10 | Two config file names with no precedence; `mcp.bind` had no port and no transport | `sticky.config.yml` wins over `.sticky.yml`; the spec is transport-neutral (stdio needs no address); `mcp.bind` and `mcp.port` apply to the HTTP transport, which the reference app serves on loopback with a bearer token per client | README 4, 4.4, 7.1; config schema `mcp` |
+| I-11 | One `position` per note makes two computers on a synced folder fight over it | `position` is an optional creation hint; live window geometry is per device and stored outside the notes folder | README 2.4; open question removed |
+
+The report suggested stdio as the default transport for I-10. The decision for v1 (ticket T02, change 18) is a
+transport-neutral spec with the reference app on loopback HTTP, so that is what 0.2 says.
+
+### Changed (decided for v1, not from a finding)
+
+- Keys never live in files: providers use `api_key_ref: keychain:<name>`; `api_key_env` stays for headless tools
+  only; the config schema refuses secret-like field names. README 4.1; fixture `invalid/config-key-in-file.yml`.
+- Writers never re-serialize the front matter; they patch only the lines they change. README 2.5.
 
 ### Added (agent features approved for v1)
 
@@ -46,7 +51,7 @@ Finding ids: `Y` = YAML and format safety, `S` = security, `I` = interop and MCP
   is `pending`, allowed at `write` level or with that action's one-time token. README 7.4.
 - Folder config: `mcp.allow_ai_actions`, `mcp.port`.
 
-### Changed
+### Other changes
 
 - Open questions: removed the answered ones (position, inline results for v1, `@ai` vs `/do`, sync). Two new
   ones were added (webhook signatures; ids for notes that have none). README 10.
