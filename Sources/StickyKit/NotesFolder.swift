@@ -107,6 +107,9 @@ public enum NotesFolderError: Error, Sendable {
     case notTrashed(String)
     /// A file could not be moved.
     case moveFailed(from: URL, to: URL, underlying: any Error)
+    /// A trash or restore failed with `cause` after the file was moved, and moving it back failed too
+    /// (`underlying`). The file is at `strandedAt`, not at `origin`.
+    case undoFailed(strandedAt: URL, origin: URL, cause: any Error, underlying: any Error)
     /// The folder is missing or FSEvents refused to watch it.
     case watchFailed(URL)
 }
